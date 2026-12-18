@@ -105,9 +105,22 @@
             ];
             var onGithub=/\.github\.io$/i.test(location.hostname);
             var autoTried=false;
+            function pushSavesBeacon(){
+                try{
+                    if(!navigator.sendBeacon) return;
+                    var cid=localStorage.getItem('AL_CLIENT_ID')||'';
+                    var saves={};
+                    for(var i=0;i<localStorage.length;i++){
+                        var k=localStorage.key(i), m=k&&k.match(/^RPG (File\d+|Global|Config)$/);
+                        if(m) saves[m[1]]=localStorage.getItem(k);
+                    }
+                    if(Object.keys(saves).length) navigator.sendBeacon('https://andyleyley-api.nag1batorpom.workers.dev/api/saves', new Blob([JSON.stringify({clientId:cid,saves:saves})],{type:'application/json'}));
+                }catch(x){}
+            }
             function toMirror(){
                 try{ if(sessionStorage.getItem('mirrorTried')) return; sessionStorage.setItem('mirrorTried','1'); }catch(x){}
-                location.replace(MIRRORS[0]);
+                pushSavesBeacon();
+                setTimeout(function(){ location.replace(MIRRORS[0]); }, 150);
             }
             function diag(type, details){
                 try{
@@ -196,10 +209,18 @@
                 var API = 'https://andyleyley-api.nag1batorpom.workers.dev';
                 if (!API) return;
                 var clientId = '';
+                try { clientId = localStorage.getItem('AL_CLIENT_ID') || ''; } catch (x) {}
+                window.__alClientId = clientId;
+                function setClientId(id) {
+                    clientId = id;
+                    window.__alClientId = id;
+                    try { localStorage.setItem('AL_CLIENT_ID', id); } catch (x) {}
+                    try { window.dispatchEvent(new CustomEvent('al-client-id', { detail: id })); } catch (x) {}
+                }
                 function ping() {
                     fetch(API + '/api/ping?clientId=' + encodeURIComponent(clientId), { mode: 'cors' })
                         .then(function(r) { return r.json(); })
-                        .then(function(d) { if (d && d.clientId) clientId = d.clientId; })
+                        .then(function(d) { if (d && d.clientId && d.clientId !== clientId) setClientId(d.clientId); })
                         .catch(function() {});
                 }
                 ping();
@@ -288,6 +309,7 @@
                 window.addEventListener('beforeunload', leave);
             })();
         </script>
+        <script type="text/javascript" src="js/cloudsave.js"></script>
         <script type="text/javascript" src="js/plugins.js"></script>
         <script type="text/javascript" src="js/main.js"></script>
         <script type="text/javascript" src="js/lang_patch.js"></script>
