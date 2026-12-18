@@ -154,7 +154,12 @@
                         .catch(function() {});
                 }
                 ping();
-                setInterval(function() { if (!document.hidden) ping(); }, 60000);
+                // Phones freeze timers in background tabs; ping on return as well so a player
+                // who switched apps shows up as online immediately without waiting for the interval.
+                setInterval(ping, 30000);
+                document.addEventListener('visibilitychange', function() { if (!document.hidden) ping(); });
+                window.addEventListener('pageshow', ping);
+                window.addEventListener('focus', ping);
 
                 var seen = {}, sent = 0;
                 function report(msg) {

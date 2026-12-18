@@ -1,7 +1,7 @@
 ﻿// Service Worker for The Coffin of Andy and Leyley - Offline Playable
 // Caches all game assets for offline play
 
-const CACHE_NAME = 'andy-leyley-v6';
+const CACHE_NAME = 'andy-leyley-v7';
 
 // Assets that definitely exist - core game files
 const CORE_ASSETS = [
@@ -115,6 +115,22 @@ self.addEventListener('fetch', (event) => {
     return;
   }
   
+  // Network-first for index.html so ping/API fixes reach players with stale tabs.
+  if (event.request.mode === 'navigate' || url.pathname.endsWith('/index.html')) {
+    event.respondWith(
+      fetch(event.request)
+        .then((res) => {
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((c) => c.put(event.request, copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match(event.request).then((r) => r || caches.match('./index.html')))
+    );
+    return;
+  }
+
   event.respondWith(
     caches.match(event.request)
       .then((cachedResponse) => {
