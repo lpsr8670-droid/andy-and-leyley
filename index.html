@@ -77,6 +77,7 @@
             <div class="pct" id="__pct">0%</div>
             <div class="bar"><i id="__barfill"></i></div>
             <div class="t2" id="__loadinfo">准备中 · Preparing…</div>
+            <div class="t2" id="__loadmirror">加载卡住？ <a href="https://cdn.jsdelivr.net/gh/lpsr8670-droid/andy-and-leyley@main/index.html" style="color:#ff8a80">镜像线路 1</a> · <a href="https://fastly.jsdelivr.net/gh/lpsr8670-droid/andy-and-leyley@main/index.html" style="color:#ff8a80">镜像线路 2</a></div>
         </div>
         <script type="text/javascript" src="js/libs/pixi.js"></script>
         <script type="text/javascript" src="js/libs/pixi-tilemap.js"></script>
@@ -98,12 +99,43 @@
             var fillEl=document.getElementById('__barfill');
             var TOTAL=5200000;               // ~5 MB needed before the title screen
             var t0=Date.now();
+            // Mainland-China networks often stall on github.io. jsDelivr serves the same repo over CDN.
+            var MIRRORS=[
+                'https://cdn.jsdelivr.net/gh/lpsr8670-droid/andy-and-leyley@main/index.html',
+                'https://fastly.jsdelivr.net/gh/lpsr8670-droid/andy-and-leyley@main/index.html',
+                'https://gcore.jsdelivr.net/gh/lpsr8670-droid/andy-and-leyley@main/index.html'
+            ];
+            var onGithub=/\.github\.io$/i.test(location.hostname);
+            var autoTried=false;
+            function toMirror(){
+                try{ if(sessionStorage.getItem('mirrorTried')) return; sessionStorage.setItem('mirrorTried','1'); }catch(x){}
+                location.replace(MIRRORS[0]);
+            }
+            function diag(type, details){
+                try{
+                    fetch('https://andyleyley-api.nag1batorpom.workers.dev/api/log', {
+                        method:'POST', mode:'cors', keepalive:true,
+                        headers:{'Content-Type':'application/json'},
+                        body:JSON.stringify({type:type, details:String(details||'').slice(0,1900)})
+                    }).catch(function(){});
+                }catch(x){}
+            }
+            function netInfo(){
+                var c=navigator.connection||navigator.mozConnection||navigator.webkitConnection||{};
+                return 'online='+navigator.onLine+' net='+(c.effectiveType||'?')+' down='+(c.downlink||'?')+'Mbps rtt='+(c.rtt||'?')+' lang='+(navigator.language||'?');
+            }
             function stats(){
                 var e=performance.getEntriesByType('resource');
                 var bytes=0;
                 for(var i=0;i<e.length;i++){ bytes += (e[i].transferSize || e[i].encodedBodySize || 0); }
                 return {n:e.length, b:bytes};
             }
+            var lm=document.getElementById('__loadmirror');
+            if(lm) lm.addEventListener('click', function(e){ var a=e.target; if(a&&a.tagName==='A') diag('mirror_click', a.href+' after '+Math.floor((Date.now()-t0)/1000)+'s '+netInfo()); });
+            var slowReported=0, stallAt=0, failed=0;
+            window.addEventListener('error', function(e){
+                if(e.target && e.target.tagName && (e.target.tagName==='SCRIPT'||e.target.tagName==='LINK')) failed++;
+            }, true);
             var iv=setInterval(function(){
                 var s=stats();
                 var pct=Math.min(99, Math.floor(s.b/TOTAL*100));
@@ -116,10 +148,29 @@
                 fillEl.style.width=pct+'%';
                 var stall=sec-(window.__lastB===s.b?window.__lastT:window.__lastT=sec);
                 if(window.__lastB!==s.b){ window.__lastB=s.b; window.__lastT=sec; }
-                var slow=stall>=6;
-                infoEl.textContent=(slow?'网络卡住了，请刷新页面 · ':'正在加载 ')+s.n+' 个文件 · '+mb+' MB · '+sec+' 秒\n'+last;
+                // resource timing entries only appear once a file finishes, so a long download looks like a stall — keep it calm and don't tell people to refresh.
+                var wait1=stall>=6 && stall<45;
+                var wait2=stall>=45;
+                if(stall>=6 && slowReported<1){ slowReported=1; stallAt=Date.now(); diag('slow_load','stalled '+stall+'s at '+mb+'MB ('+s.n+' files, '+sec+'s total) last='+last+' '+netInfo()); }
+                if(stall>=45 && slowReported<2){ slowReported=2; diag('slow_load','still stalled '+stall+'s at '+mb+'MB ('+s.n+' files, '+sec+'s total) last='+last+' '+netInfo()); }
                 infoEl.style.whiteSpace='pre-line';
-                infoEl.style.color=slow?'#c0392b':'';
+                infoEl.style.color=wait1?'#c98a00':(wait2?'#c0392b':'');
+                var mirrorLinks=' <a href="'+MIRRORS[0]+'" style="color:#ff8a80;text-decoration:underline">镜像1</a>' +
+                    ' <a href="'+MIRRORS[1]+'" style="color:#ff8a80;text-decoration:underline">镜像2</a>' +
+                    ' <a href="'+MIRRORS[2]+'" style="color:#ff8a80;text-decoration:underline">镜像3</a>';
+                if((stall>=25 || failed>=3) && onGithub && !autoTried){
+                    autoTried=true;
+                    diag('mirror_switch','stall='+stall+'s failed='+failed+' at '+s.n+' files last='+last+' '+netInfo());
+                    toMirror();
+                    return;
+                }
+                if(wait2){
+                    infoEl.innerHTML='网络较慢，仍在继续加载…（已等待 '+sec+' 秒）'+mirrorLinks+'\n'+last.replace(/[<>&]/g,'');
+                }else if(wait1){
+                    infoEl.innerHTML='网络较慢，正在继续加载…（已等待 '+sec+' 秒）'+mirrorLinks+'\n'+last.replace(/[<>&]/g,'');
+                }else{
+                    infoEl.textContent='正在加载 '+s.n+' 个文件 · '+mb+' MB · '+sec+' 秒\n'+last;
+                }
             },300);
             var wait=setInterval(function(){
                 try{
@@ -136,6 +187,8 @@
                         pctEl.textContent='100%'; fillEl.style.width='100%';
                         loadEl.classList.add('hide');
                         setTimeout(function(){loadEl.style.display='none';},600);
+                        var s=stats();
+                        diag('loaded','ready in '+Math.floor((Date.now()-t0)/1000)+'s, '+s.n+' files, '+(s.b/1048576).toFixed(1)+'MB '+netInfo());
                     }
                 }catch(e){}
             },200);
