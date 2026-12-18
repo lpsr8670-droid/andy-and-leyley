@@ -154,7 +154,7 @@
                         .catch(function() {});
                 }
                 ping();
-                setInterval(function() { if (!document.hidden) ping(); }, 300000);
+                setInterval(function() { if (!document.hidden) ping(); }, 60000);
 
                 var seen = {}, sent = 0;
                 function report(msg) {
@@ -188,6 +188,48 @@
                     } catch (x) {}
                     return ce.apply(console, arguments);
                 };
+
+                // The game catches its own exceptions (try/catch around the loop) and shows
+                // the error screen without firing window 'error', so report it here too.
+                function reportGameError(e) {
+                    try {
+                        var msg = e && e.stack ? (e.name ? e.name + ': ' + e.stack : e.stack)
+                            : (e && e.message ? (e.name ? e.name + ': ' : '') + e.message : String(e));
+                        report('Game: ' + msg);
+                    } catch (x) {}
+                }
+                function wrapCatch() {
+                    try {
+                        if (window.SceneManager && SceneManager.catchException && !SceneManager.catchException.__reported) {
+                            var orig = SceneManager.catchException;
+                            var wrapped = function(e) {
+                                reportGameError(e);
+                                return orig.apply(this, arguments);
+                            };
+                            wrapped.__reported = true;
+                            SceneManager.catchException = wrapped;
+                        }
+                    } catch (x) {}
+                }
+                wrapCatch();
+                window.addEventListener('load', function() { wrapCatch(); setTimeout(wrapCatch, 3000); });
+
+                function leave() {
+                    if (!clientId) return;
+                    try {
+                        var body = JSON.stringify({ clientId: clientId });
+                        if (navigator.sendBeacon) {
+                            navigator.sendBeacon(API + '/api/disconnect', new Blob([body], { type: 'application/json' }));
+                        } else {
+                            fetch(API + '/api/disconnect', {
+                                method: 'POST', mode: 'cors', keepalive: true,
+                                headers: { 'Content-Type': 'application/json' }, body: body
+                            }).catch(function() {});
+                        }
+                    } catch (x) {}
+                }
+                window.addEventListener('pagehide', leave);
+                window.addEventListener('beforeunload', leave);
             })();
         </script>
         <script type="text/javascript" src="js/plugins.js"></script>
