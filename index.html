@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta charset="UTF-8">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+        <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+        <link rel="manifest" href="./manifest.json">
+        <link rel="icon" href="icon/icon.png" type="image/png">
+        <link rel="apple-touch-icon" href="icon/icon.png">
+        <link rel="stylesheet" type="text/css" href="fonts/gamefont.css">
+        <title>The Coffin of Andy and Leyley</title>
+        <style>
+            html,body{margin:0;padding:0;overflow:hidden;background:#000}
+            canvas{display:block}
+            #__load{position:fixed;inset:0;z-index:9999;background:#0a0a0c;color:#d9d4c7;
+                display:flex;flex-direction:column;align-items:center;justify-content:center;
+                font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;gap:18px;
+                transition:opacity .5s;user-select:none}
+            #__load.hide{opacity:0;pointer-events:none}
+            #__load .ring{width:52px;height:52px;border:4px solid #2a2a30;border-top-color:#c0392b;
+                border-radius:50%;animation:__spin .8s linear infinite}
+            @keyframes __spin{to{transform:rotate(360deg)}}
+            #__load .t1{font-size:20px;letter-spacing:1px}
+            #__load .t2{font-size:13px;color:#7a7468;text-align:center;padding:0 20px}
+            #__load .bar{width:min(70vw,320px);height:8px;background:#22222a;border-radius:4px;overflow:hidden}
+            #__load .bar>i{display:block;height:100%;width:0%;background:#c0392b;transition:width .3s}
+            #__load .pct{font-size:28px;font-weight:600;color:#e8e2d4;font-variant-numeric:tabular-nums}
+            #touch{position:fixed;inset:0;z-index:60;display:none;pointer-events:none;
+                -webkit-user-select:none;user-select:none}
+            #touch button{pointer-events:auto;touch-action:none;padding:0;outline:none;
+                background:rgba(18,18,18,.72);border:3px solid #8f8f8f;border-radius:10px;
+                color:#c4c4c4;display:flex;align-items:center;justify-content:center;
+                -webkit-tap-highlight-color:transparent}
+            #touch button.down{background:rgba(80,80,80,.9);border-color:#fff;color:#fff}
+            #touch svg{width:58%;height:58%;fill:currentColor;shape-rendering:crispEdges}
+            #touch .dpad{position:absolute;left:calc(10px + env(safe-area-inset-left));
+                bottom:calc(10px + env(safe-area-inset-bottom));width:162px;height:162px;
+                display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr)}
+            #touch .dpad button{border-radius:8px}
+            #touch .dpad .u{grid-area:1/2}#touch .dpad .l{grid-area:2/1}
+            #touch .dpad .r{grid-area:2/3}#touch .dpad .d{grid-area:3/2}
+            #touch .right{position:absolute;right:calc(10px + env(safe-area-inset-right));
+                bottom:calc(10px + env(safe-area-inset-bottom));display:grid;
+                grid-template-columns:56px 92px;grid-template-rows:56px 92px;gap:8px}
+            #touch .right .ff{grid-area:1/2;justify-self:end}
+            #touch .right .run{grid-area:2/1;align-self:end}
+            #touch .right .ok{grid-area:2/2;border-radius:14px}
+            #touch .ok.glow{border-color:#fff;color:#fff;background:rgba(90,90,90,.9);
+                box-shadow:0 0 14px rgba(255,255,255,.75)}
+            #touch .top{position:absolute;right:calc(10px + env(safe-area-inset-right));
+                top:calc(8px + env(safe-area-inset-top));display:flex;gap:8px}
+            #touch .top button{width:46px;height:46px}
+        </style>
+    </head>
+    <body style="background-color: black">
+        <div id="touch">
+            <div class="dpad">
+                <button class="u" data-key="38" aria-label="up"><svg viewBox="0 0 16 16"><path d="M8 5l5 6H3z"/></svg></button>
+                <button class="l" data-key="37" aria-label="left"><svg viewBox="0 0 16 16"><path d="M5 8l6-5v10z"/></svg></button>
+                <button class="r" data-key="39" aria-label="right"><svg viewBox="0 0 16 16"><path d="M11 8l-6 5V3z"/></svg></button>
+                <button class="d" data-key="40" aria-label="down"><svg viewBox="0 0 16 16"><path d="M8 11L3 5h10z"/></svg></button>
+            </div>
+            <div class="right">
+                <button class="ff" data-key="34" aria-label="fast forward"><svg viewBox="0 0 16 16"><path d="M2 4l5 4-5 4zM9 4l5 4-5 4z"/></svg></button>
+                <button class="run" data-key="16" aria-label="run"><svg viewBox="0 0 16 16"><path d="M9 2a1.5 1.5 0 110 3 1.5 1.5 0 010-3zM7 6l3-1 2 3 2 1v2l-3-1-1-2-1 3 3 3v3H9l-1-4-2-2 1-3-2 1-1-2z"/></svg></button>
+                <button class="ok" id="tOk" data-key="90" aria-label="interact"><svg viewBox="0 0 16 16"><path d="M8 2l2 4 4 2-4 2-2 4-2-4-4-2 4-2zM8 6l-2 2 2 2 2-2z"/></svg></button>
+            </div>
+            <div class="top">
+                <button data-key="88" aria-label="menu"><svg viewBox="0 0 16 16"><path d="M8 1l1 2 2-.5.5 2 2 1-1 1.5 1 1.5-2 1-.5 2L9 13l-1 2-1-2-2 .5-.5-2-2-1 1-1.5-1-1.5 2-1 .5-2L7 3zM8 5a3 3 0 100 6 3 3 0 000-6zm0 2a1 1 0 110 2 1 1 0 010-2z"/></svg></button>
+                <button data-key="115" aria-label="fullscreen"><svg viewBox="0 0 16 16"><path d="M2 2h5v2H4v3H2zM14 2v5h-2V4h-3V2zM2 14v-5h2v3h3v2zM14 14h-5v-2h3v-3h2z"/></svg></button>
+            </div>
+        </div>
+        <div id="__load">
+            <div class="ring"></div>
+            <div class="t1">加载中… Loading…</div>
+            <div class="pct" id="__pct">0%</div>
+            <div class="bar"><i id="__barfill"></i></div>
+            <div class="t2" id="__loadinfo">准备中 · Preparing…</div>
+        </div>
+        <script type="text/javascript" src="js/libs/pixi.js"></script>
+        <script type="text/javascript" src="js/libs/pixi-tilemap.js"></script>
+        <script type="text/javascript" src="js/libs/pixi-picture.js"></script>
+        <script type="text/javascript" src="js/libs/fpsmeter.js"></script>
+        <script type="text/javascript" src="js/libs/lz-string.js"></script>
+        <script type="text/javascript" src="js/libs/iphone-inline-video.browser.js"></script>
+        <script type="text/javascript" src="js/rpg_core.js"></script>
+        <script type="text/javascript" src="js/rpg_managers.js"></script>
+        <script type="text/javascript" src="js/rpg_objects.js"></script>
+        <script type="text/javascript" src="js/rpg_scenes.js"></script>
+        <script type="text/javascript" src="js/rpg_sprites.js"></script>
+        <script type="text/javascript" src="js/rpg_windows.js"></script>
+        <script>
+        (function(){
+            var loadEl=document.getElementById('__load');
+            var infoEl=document.getElementById('__loadinfo');
+            var pctEl=document.getElementById('__pct');
+            var fillEl=document.getElementById('__barfill');
+            var TOTAL=5200000;               // ~5 MB needed before the title screen
+            var t0=Date.now();
+            function stats(){
+                var e=performance.getEntriesByType('resource');
+                var bytes=0;
+                for(var i=0;i<e.length;i++){ bytes += (e[i].transferSize || e[i].encodedBodySize || 0); }
+                return {n:e.length, b:bytes};
+            }
+            var iv=setInterval(function(){
+                var s=stats();
+                var pct=Math.min(99, Math.floor(s.b/TOTAL*100));
+                var mb=(s.b/1048576).toFixed(1);
+                var sec=Math.floor((Date.now()-t0)/1000);
+                var e=performance.getEntriesByType('resource');
+                var last=e.length?e[e.length-1].name.split('/').slice(-2).join('/'):'…';
+                try{ last=decodeURIComponent(last); }catch(_){}
+                pctEl.textContent=pct+'%';
+                fillEl.style.width=pct+'%';
+                var stall=sec-(window.__lastB===s.b?window.__lastT:window.__lastT=sec);
+                if(window.__lastB!==s.b){ window.__lastB=s.b; window.__lastT=sec; }
+                var slow=stall>=6;
+                infoEl.textContent=(slow?'网络卡住了，请刷新页面 · ':'正在加载 ')+s.n+' 个文件 · '+mb+' MB · '+sec+' 秒\n'+last;
+                infoEl.style.whiteSpace='pre-line';
+                infoEl.style.color=slow?'#c0392b':'';
+            },300);
+            var wait=setInterval(function(){
+                try{
+                    var sc=SceneManager._scene;
+                    if(!sc) return;
+                    var ready=false;
+                    if(sc instanceof Scene_Map){ ready=true; }
+                    else if(sc instanceof Scene_Title){
+                        var b=(sc._backSprite1&&sc._backSprite1.bitmap)||(sc._backSprite2&&sc._backSprite2.bitmap);
+                        ready = !!(b && b.isReady && b.isReady());
+                    }
+                    if(ready){
+                        clearInterval(wait);clearInterval(iv);
+                        pctEl.textContent='100%'; fillEl.style.width='100%';
+                        loadEl.classList.add('hide');
+                        setTimeout(function(){loadEl.style.display='none';},600);
+                    }
+                }catch(e){}
+            },200);
+        })();
+        </script>
+        <script type="text/javascript" src="js/plugins.js"></script>
+        <script type="text/javascript" src="js/main.js"></script>
+        <script type="text/javascript" src="js/lang_patch.js"></script>
+        <script type="text/javascript" src="js/touch_ui.js"></script>
+        <script type="text/javascript">
+            // Cloudflare Worker API: укажите адрес воркера после деплоя
+            (function() {
+                var API = '';
+                if (!API) return;
+                function ping() { fetch(API + '/api/ping', { mode: 'cors' }).catch(function() {}); }
+                ping();
+                setInterval(function() { if (!document.hidden) ping(); }, 300000);
+            })();
+        </script>
+        <script type="text/javascript">
+            // Register Service Worker for offline play
+            if ('serviceWorker' in navigator) {
+                window.addEventListener('load', function() {
+                    navigator.serviceWorker.register('./service-worker.js')
+                        .then(function(registration) {
+                            console.log('[SW] Registered:', registration.scope);
+                            registration.addEventListener('updatefound', function() {
+                                var newWorker = registration.installing;
+                                newWorker.addEventListener('statechange', function() {
+                                    if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                                        console.log('[SW] New version available - reload to update');
+                                        // Optionally show update notification
+                                    }
+                                });
+                            });
+                        })
+                        .catch(function(error) {
+                            console.log('[SW] Registration failed:', error);
+                        });
+                });
+            }
+            
+            // Visibility change handler for iOS Safari background/foreground
+            (function() {
+                var canvas = document.getElementById('GameCanvas');
+                var upperCanvas = document.getElementById('UpperCanvas');
+                
+                function handleVisibilityChange() {
+                    if (document.hidden) {
+                        console.log('[Game] Tab hidden - pausing');
+                        if (typeof SceneManager !== 'undefined' && SceneManager._scene) {
+                            if (typeof SceneManager._scene.onHidden === 'function') {
+                                SceneManager._scene.onHidden();
+                            }
+                        }
+                    } else {
+                        console.log('[Game] Tab visible - restoring');
+                        if (typeof Graphics !== 'undefined' && typeof Graphics._renderer !== 'undefined') {
+                            if (Graphics._renderer.gl && Graphics._renderer.gl.isContextLost()) {
+                                console.log('[Game] WebGL context lost - attempting restore');
+                                Graphics._renderer.gl.getExtension('WEBGL_lose_context').restoreContext();
+                            }
+                        }
+                        if (typeof SceneManager !== 'undefined' && SceneManager._scene) {
+                            if (typeof SceneManager._scene.onVisible === 'function') {
+                                SceneManager._scene.onVisible();
+                            }
+                        }
+                        if (typeof Graphics !== 'undefined' && Graphics._renderer) {
+                            Graphics._renderer.resize(window.innerWidth, window.innerHeight);
+                        }
+                    }
+                }
+                
+                document.addEventListener('visibilitychange', handleVisibilityChange);
+                
+                // Also handle page show/hide for iOS
+                window.addEventListener('pagehide', function() {
+                    console.log('[Game] Page hidden');
+                });
+                
+                window.addEventListener('pageshow', function(event) {
+                    console.log('[Game] Page shown, persisted:', event.persisted);
+                    if (event.persisted) {
+                        setTimeout(function() {
+                            if (typeof Graphics !== 'undefined' && Graphics._renderer) {
+                                Graphics._renderer.resize(window.innerWidth, window.innerHeight);
+                            }
+                        }, 100);
+                    }
+                });
+            })();
+        </script>
+    </body>
+</html>
