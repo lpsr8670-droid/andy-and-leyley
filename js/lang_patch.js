@@ -123,7 +123,8 @@
     };
 
     // Patch Window_Help.prototype.setItem
-    var origWHSetItem = Window_Help.prototype.setItem;
+    // Use the saved original: calling Window_Help.prototype.setItem here would call
+    // this wrapper again (or YEP_MessageCore's wrapper, which calls it back) forever.
     Window_Help.prototype.setItem = function(item) {
         if (item && item.description) {
             var linesObj = window.Lang.lines(item.description);
@@ -131,10 +132,10 @@
             if (linesObj.lines && linesObj.lines.length > 0) {
                 this.setText(linesObj.lines.join('\n'));
             } else {
-                Window_Help.prototype.setItem.call(this, item);
+                origWHSetItem.call(this, item);
             }
         } else {
-            Window_Help.prototype.setItem.call(this, item);
+            origWHSetItem.call(this, item);
         }
     };
 
@@ -147,21 +148,6 @@
         this.resetTextColor();
         this.changePaintOpacity(this.isCommandEnabled(index));
         this.drawText(translated, this.itemRectForText(index).x, rect.y, rect.width, 'left');
-    };
-
-    // Patch Window_Help.prototype.setItem
-    var origWHSetItem = Window_Help.prototype.setItem;
-    Window_Help.prototype.setItem = function(item) {
-        if (item && item.description) {
-            var linesObj = window.Lang.lines(item.description);
-            if (linesObj.lines && linesObj.lines.length > 0) {
-                this.setText(linesObj.lines.join('\n'));
-            } else {
-                Window_Help.prototype.setItem.call(this, item);
-            }
-        } else {
-            Window_Help.prototype.setItem.call(this, item);
-        }
     };
 
     // Initialize
