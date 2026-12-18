@@ -165,6 +165,8 @@
                 function report(msg) {
                     msg = String(msg || '').slice(0, 1900);
                     if (!msg || seen[msg] || sent >= 30) return;
+                    // Browser/network noise: blocked autoplay before first gesture, aborted navigations, SW fetch aborts.
+                    if (/play\(\) (failed because the user didn't interact|can only be initiated)|not allowed to start|The operation was aborted|FetchEvent\.respondWith|^Promise: Load failed$/i.test(msg)) return;
                     seen[msg] = 1; sent++;
                     fetch(API + '/api/log', {
                         method: 'POST', mode: 'cors', keepalive: true,

@@ -1,7 +1,7 @@
 ﻿// Service Worker for The Coffin of Andy and Leyley - Offline Playable
 // Caches all game assets for offline play
 
-const CACHE_NAME = 'andy-leyley-v7';
+const CACHE_NAME = 'andy-leyley-v8';
 
 // Assets that definitely exist - core game files
 const CORE_ASSETS = [
@@ -126,7 +126,14 @@ self.addEventListener('fetch', (event) => {
           }
           return res;
         })
-        .catch(() => caches.match(event.request).then((r) => r || caches.match('./index.html')))
+        .catch((err) => {
+          if (err && err.name === 'AbortError') {
+            return new Response('', { status: 499, statusText: 'Aborted' });
+          }
+          return caches.match(event.request)
+            .then((r) => r || caches.match('./index.html'))
+            .then((r) => r || new Response('', { status: 503, statusText: 'Offline' }));
+        })
     );
     return;
   }
@@ -147,16 +154,24 @@ self.addEventListener('fetch', (event) => {
             }
             return networkResponse;
           })
-          .catch(() => {
+          .catch((err) => {
+            if (err && err.name === 'AbortError') {
+              return new Response('', { status: 499, statusText: 'Aborted' });
+            }
             if (event.request.mode === 'navigate') {
-              return caches.match('./index.html');
+              return caches.match('./index.html')
+                .then((r) => r || new Response('', { status: 503, statusText: 'Offline' }));
             }
             return new Response('', { status: 503, statusText: 'Offline' });
           });
       })
-      .catch(() => {
+      .catch((err) => {
+        if (err && err.name === 'AbortError') {
+          return new Response('', { status: 499, statusText: 'Aborted' });
+        }
         if (event.request.mode === 'navigate') {
-          return caches.match('./index.html');
+          return caches.match('./index.html')
+            .then((r) => r || new Response('', { status: 503, statusText: 'Offline' }));
         }
         return new Response('', { status: 503, statusText: 'Offline' });
       })
