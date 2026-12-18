@@ -150,9 +150,48 @@
             (function() {
                 var API = 'https://andyleyley-api.nag1batorpom.workers.dev';
                 if (!API) return;
-                function ping() { fetch(API + '/api/ping', { mode: 'cors' }).catch(function() {}); }
+                var clientId = '';
+                function ping() {
+                    fetch(API + '/api/ping?clientId=' + encodeURIComponent(clientId), { mode: 'cors' })
+                        .then(function(r) { return r.json(); })
+                        .then(function(d) { if (d && d.clientId) clientId = d.clientId; })
+                        .catch(function() {});
+                }
                 ping();
                 setInterval(function() { if (!document.hidden) ping(); }, 300000);
+
+                var seen = {}, sent = 0;
+                function report(msg) {
+                    msg = String(msg || '').slice(0, 1900);
+                    if (!msg || seen[msg] || sent >= 30) return;
+                    seen[msg] = 1; sent++;
+                    fetch(API + '/api/log', {
+                        method: 'POST', mode: 'cors', keepalive: true,
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ type: 'error', details: msg, clientId: clientId })
+                    }).catch(function() {});
+                }
+                window.addEventListener('error', function(e) {
+                    if (e.target && e.target !== window && e.target.tagName) {
+                        report('Resource: <' + e.target.tagName.toLowerCase() + '> ' + (e.target.src || e.target.href || ''));
+                        return;
+                    }
+                    var err = e.error && e.error.stack ? e.error.stack : (e.message || 'Error');
+                    report('JS: ' + err + ' @ ' + (e.filename || '?') + ':' + (e.lineno || 0) + ':' + (e.colno || 0));
+                }, true);
+                window.addEventListener('unhandledrejection', function(e) {
+                    var r = e.reason;
+                    report('Promise: ' + (r && r.stack ? r.stack : (r && r.message ? r.message : String(r))));
+                });
+                var ce = console.error;
+                console.error = function() {
+                    try {
+                        report('console.error: ' + Array.prototype.map.call(arguments, function(a) {
+                            return a && a.stack ? a.stack : (typeof a === 'object' ? JSON.stringify(a) : String(a));
+                        }).join(' '));
+                    } catch (x) {}
+                    return ce.apply(console, arguments);
+                };
             })();
         </script>
         <script type="text/javascript">
