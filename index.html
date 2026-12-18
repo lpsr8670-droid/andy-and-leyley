@@ -148,7 +148,7 @@
         <script type="text/javascript">
             // Cloudflare Worker API: укажите адрес воркера после деплоя
             (function() {
-                var API = '';
+                var API = 'https://andyleyley-api.nag1batorpom.workers.dev';
                 if (!API) return;
                 function ping() { fetch(API + '/api/ping', { mode: 'cors' }).catch(function() {}); }
                 ping();
