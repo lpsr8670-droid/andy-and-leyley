@@ -77,7 +77,7 @@
             <div class="pct" id="__pct">0%</div>
             <div class="bar"><i id="__barfill"></i></div>
             <div class="t2" id="__loadinfo">准备中 · Preparing…</div>
-            <div class="t2" id="__loadmirror">加载卡住？ <a href="https://cdn.jsdelivr.net/gh/lpsr8670-droid/andy-and-leyley@main/index.html" style="color:#ff8a80">镜像线路 1</a> · <a href="https://fastly.jsdelivr.net/gh/lpsr8670-droid/andy-and-leyley@main/index.html" style="color:#ff8a80">镜像线路 2</a></div>
+            <div class="t2" id="__loadmirror">加载卡住？ <a href="https://andyleyley-api.nag1batorpom.workers.dev/game/" style="color:#ff8a80">切换到镜像线路</a></div>
         </div>
         <script type="text/javascript" src="js/libs/pixi.js"></script>
         <script type="text/javascript" src="js/libs/pixi-tilemap.js"></script>
@@ -99,11 +99,9 @@
             var fillEl=document.getElementById('__barfill');
             var TOTAL=5200000;               // ~5 MB needed before the title screen
             var t0=Date.now();
-            // Mainland-China networks often stall on github.io. jsDelivr serves the same repo over CDN.
+            // Mainland-China networks often stall on github.io. The Cloudflare Worker mirrors the same repo at /game/ (same domain players already ping).
             var MIRRORS=[
-                'https://cdn.jsdelivr.net/gh/lpsr8670-droid/andy-and-leyley@main/index.html',
-                'https://fastly.jsdelivr.net/gh/lpsr8670-droid/andy-and-leyley@main/index.html',
-                'https://gcore.jsdelivr.net/gh/lpsr8670-droid/andy-and-leyley@main/index.html'
+                'https://andyleyley-api.nag1batorpom.workers.dev/game/'
             ];
             var onGithub=/\.github\.io$/i.test(location.hostname);
             var autoTried=false;
@@ -155,10 +153,8 @@
                 if(stall>=45 && slowReported<2){ slowReported=2; diag('slow_load','still stalled '+stall+'s at '+mb+'MB ('+s.n+' files, '+sec+'s total) last='+last+' '+netInfo()); }
                 infoEl.style.whiteSpace='pre-line';
                 infoEl.style.color=wait1?'#c98a00':(wait2?'#c0392b':'');
-                var mirrorLinks=' <a href="'+MIRRORS[0]+'" style="color:#ff8a80;text-decoration:underline">镜像1</a>' +
-                    ' <a href="'+MIRRORS[1]+'" style="color:#ff8a80;text-decoration:underline">镜像2</a>' +
-                    ' <a href="'+MIRRORS[2]+'" style="color:#ff8a80;text-decoration:underline">镜像3</a>';
-                if((stall>=25 || failed>=3) && onGithub && !autoTried){
+                var mirrorLinks=' <a href="'+MIRRORS[0]+'" style="color:#ff8a80;text-decoration:underline">切换到镜像线路</a>';
+                if((stall>=15 || failed>=3) && onGithub && !autoTried){
                     autoTried=true;
                     diag('mirror_switch','stall='+stall+'s failed='+failed+' at '+s.n+' files last='+last+' '+netInfo());
                     toMirror();
