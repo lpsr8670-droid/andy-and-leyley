@@ -28,18 +28,17 @@
 
     window.Lang = window.Lang || {};
     
-    // Lang.label - replaces <(label)[id]> with labelLUT value
+    // Lang.label - replaces (label)[id] or <(label)[id]> with labelLUT value
     window.Lang.label = function(text, wrap) {
         if (!text || typeof text !== 'string') return text;
         if (!window.LANG_DATA || !window.LANG_DATA.labelLUT) return text;
-        var result = text.replace(/<\(label\)\[([^\]]+)\]>/g, function(match, id) {
+        return text.replace(/(<)?\(label\)\[([^\]]+)\](>)?/g, function(match, open, id, close) {
             var val = window.LANG_DATA && window.LANG_DATA.labelLUT ? window.LANG_DATA.labelLUT[id] : undefined;
             if (val !== undefined) {
-                return arguments[1] ? '<' + val + '>' : val;
+                return open ? '<' + val + '>' : val;
             }
             return match;
         });
-        return result;
     };
 
     // Lang.lines - replaces (lines)[id] with linesLUT array

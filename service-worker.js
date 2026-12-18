@@ -1,7 +1,7 @@
-// Service Worker for The Coffin of Andy and Leyley - Offline Playable
+﻿// Service Worker for The Coffin of Andy and Leyley - Offline Playable
 // Caches all game assets for offline play
 
-const CACHE_NAME = 'andy-leyley-v4';
+const CACHE_NAME = 'andy-leyley-v5';
 
 // Assets that definitely exist - core game files
 const CORE_ASSETS = [
