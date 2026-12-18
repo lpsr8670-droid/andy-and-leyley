@@ -141,12 +141,8 @@
             },200);
         })();
         </script>
-        <script type="text/javascript" src="js/plugins.js"></script>
-        <script type="text/javascript" src="js/main.js"></script>
-        <script type="text/javascript" src="js/lang_patch.js"></script>
-        <script type="text/javascript" src="js/touch_ui.js"></script>
         <script type="text/javascript">
-            // Cloudflare Worker API: укажите адрес воркера после деплоя
+            // Cloudflare Worker API: ping + error reporting (must load before game scripts)
             (function() {
                 var API = 'https://andyleyley-api.nag1batorpom.workers.dev';
                 if (!API) return;
@@ -194,6 +190,10 @@
                 };
             })();
         </script>
+        <script type="text/javascript" src="js/plugins.js"></script>
+        <script type="text/javascript" src="js/main.js"></script>
+        <script type="text/javascript" src="js/lang_patch.js"></script>
+        <script type="text/javascript" src="js/touch_ui.js"></script>
         <script type="text/javascript">
             // Register Service Worker for offline play
             if ('serviceWorker' in navigator) {
